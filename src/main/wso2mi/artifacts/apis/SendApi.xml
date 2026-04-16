@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api xmlns="http://ws.apache.org/ns/synapse"
+     name="SendToQueueAPI"
+     context="/send">
+
+    <!-- async messaging with no response -->
+    <resource methods="POST" uri-template="/message">
+        <inSequence>
+
+            <log level="full"/>
+
+            <!-- Capture original message -->
+            <property name="INCOMING_MESSAGE"
+                    expression="//text()"
+                    scope="default"
+                    type="STRING"/>
+
+            <!-- ASYNC FIRE-AND-FORGET -->
+            <property name="OUT_ONLY" value="true"/>
+
+            <property name="messageType" value="text/plain" scope="axis2"/>
+
+            <!-- This forces MI to immediately return 202 to the HTTP caller
+                 without waiting for any response, even with OUT_ONLY -->
+            <!-- <property name="FORCE_SC_ACCEPTED" value="true" scope="axis2"/> -->
+
+
+            <!-- Send to JMS -->
+            <call>
+                <endpoint>
+                    <address uri="jms:/foo.bar?transport.jms.ConnectionFactory=myQueueSender"/>
+                </endpoint>
+            </call>
+
+            <payloadFactory media-type="text">
+                <format>Message sent: $1</format>
+                <args>
+                    <arg evaluator="xml" expression="$ctx:INCOMING_MESSAGE"/>
+                </args>
+            </payloadFactory>
+            <property name="ContentType" value="text/plain" scope="axis2"/>
+            <property name="HTTP_SC" value="202" scope="axis2"/>
+            <respond/>
+
+        </inSequence>
+
+        <outSequence>
+
+            <respond/>
+
+        </outSequence>
+
+    </resource>
+
+    
+
+    <!-- sync messaging with response -->
+    <resource methods="POST" uri-template="/reply">
+        <inSequence>
+            <log level="full"/>
+
+            <property name="OUT_ONLY" value="false"/>
+            <property name="messageType" value="text/plain" scope="axis2"/>
+
+            <call>
+                <endpoint>
+                    <address uri="jms:/request.queue?transport.jms.ConnectionFactory=myQueueSender&amp;transport.jms.ReplyDestination=temp"/>
+                </endpoint>
+            </call>
+
+            <log level="custom">
+                <property name="REPLY RECEIVED" expression="$body"/>
+            </log>
+
+            <respond/>
+        </inSequence>
+
+        <outSequence>
+            <respond/>
+        </outSequence>
+    </resource>
+
+</api>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proxy xmlns="http://ws.apache.org/ns/synapse"
+       name="ReplyConsumerProxy"
+       transports="jms"
+       startOnLoad="true">
+
+    <target>
+        <inSequence>
+
+            <log level="full"/>
+
+            <!-- Extract text from body -->
+            <property name="ORIGINAL_MESSAGE"
+                      expression="//text()"
+                      scope="default"
+                      type="STRING"/>
+
+            <!-- Build "hello world" -->
+            <payloadFactory media-type="text">
+                <format>$1 world</format>
+                <args>
+                    <arg evaluator="xml" expression="$ctx:ORIGINAL_MESSAGE"/>
+                </args>
+            </payloadFactory>
+
+            <log level="custom">
+                <property name="SENDING REPLY" expression="$body"/>
+            </log>
+
+            <property name="messageType" value="text/plain" scope="axis2"/>
+
+            <!-- Explicitly send back to the JMS ReplyTo destination -->
+            <property name="OUT_ONLY" value="true"/>
+            <send>
+                <endpoint>
+                    <address uri="jms:/temp?transport.jms.ConnectionFactory=myQueueSender"/>
+                </endpoint>
+            </send>
+
+        </inSequence>
+    </target>
+
+    <parameter name="transport.jms.ConnectionFactory">myQueueConnectionFactory</parameter>
+    <parameter name="transport.jms.Destination">request.queue</parameter>
+    <parameter name="transport.jms.DestinationType">queue</parameter>
+    <parameter name="transport.jms.ContentType">
+        <rules>
+            <default>text/plain</default>
+        </rules>
+    </parameter>
+
+</proxy>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proxy xmlns="http://ws.apache.org/ns/synapse"
+       name="QueueConsumerProxy"
+       transports="jms"
+       startOnLoad="true">
+
+    <target>
+        <inSequence>
+
+            <!-- Level 1: Log the raw message -->
+            <log level="custom">
+                <property name="MESSAGE RECEIVED" expression="$body"/>
+            </log>
+
+        </inSequence>
+    </target>
+
+    <!-- Tell this proxy to listen to foo.bar queue -->
+    <parameter name="transport.jms.ConnectionFactory">myQueueConnectionFactory</parameter>
+    <parameter name="transport.jms.Destination">foo.bar</parameter>
+    <parameter name="transport.jms.DestinationType">queue</parameter>
+    <parameter name="transport.jms.ContentType">
+        <rules>
+            <default>text/plain</default>
+        </rules>
+    </parameter>
+
+</proxy>
